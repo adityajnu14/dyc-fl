@@ -1,0 +1,46 @@
+version: '3.8'
+
+services:
+  # --- Cloud Server (Context Manager + FL Server) ---
+  cloud_server:
+    build: ./server
+    container_name: cloud_core
+    ports:
+      - "8000:8000"   # API for Context Management
+      - "8080:8080"   # Flower FL Server Port
+    networks:
+      - fl_net
+
+  # --- Fog Node 1 (Hospital A) ---
+  fog_1:
+    build: ./fog_node
+    container_name: fog_hospital_1
+    environment:
+      - NODE_ID=Hospital_1
+      - SERVER_URL=http://cloud_server:8000
+      - FL_SERVER=cloud_server:8080
+    volumes:
+      - ./mock_data/hospital_1:/app/data  # Maps host folder to container
+    networks:
+      - fl_net
+    depends_on:
+      - cloud_server
+
+  # --- Fog Node 2 (Hospital B) ---
+  fog_2:
+    build: ./fog_node
+    container_name: fog_hospital_2
+    environment:
+      - NODE_ID=Hospital_2
+      - SERVER_URL=http://cloud_server:8000
+      - FL_SERVER=cloud_server:8080
+    volumes:
+      - ./mock_data/hospital_2:/app/data
+    networks:
+      - fl_net
+    depends_on:
+      - cloud_server
+
+networks:
+  fl_net:
+    driver: bridge
